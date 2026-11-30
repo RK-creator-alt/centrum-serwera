@@ -1,4 +1,5 @@
-<!DOCTYPE html>
+
+   <!DOCTYPE html>
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
@@ -322,6 +323,12 @@
                     <div class="module-desc">
                         Msze święte, intencje, ogłoszenia i informacje parafialne.
                     </div>
+                </div>
+
+                <div class="module" onclick="openGovernment()">
+                    <div class="module-icon">🏛️</div>
+                    <div class="module-title">Rząd i Sejm</div>
+                    <div class="module-desc">Skład rządu, projekty ustaw, podpisane ustawy, głosowania i terminarz.</div>
                 </div>
 
                 <div class="module" onclick="openTVW()">
@@ -1241,6 +1248,148 @@
 
         </div>
 
+
+        <!-- =====================================
+             RZĄD / SEJM — 5 PODSTRON
+        ====================================== -->
+        <div id="governmentPage" class="hidden">
+            <button class="back" onclick="goHome()">← Wróć</button>
+            <div class="card">
+                <h1>🏛️ Rząd i Sejm</h1>
+                <p class="muted">Skład władz, ustawy, projekty poselskie, głosowania i archiwum.</p>
+            </div>
+
+            <style>
+                .gov-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+                .gov-tabs button{flex:1 1 155px}
+                .gov-document-text{line-height:1.65;white-space:normal;overflow-wrap:anywhere;margin:12px 0}
+                .gov-invalidated-text{text-decoration:line-through;text-decoration-thickness:2px;opacity:.62}
+                .gov-invalidated-note{border-left:3px solid #d97706;padding:8px 12px;color:#d97706;background:rgba(217,119,6,.08)}
+                .gov-vote-counts{display:flex;gap:14px;flex-wrap:wrap;padding:10px 0}
+                .gov-toolbar{display:flex;gap:8px;margin:6px 0}
+                .gov-toolbar button{min-width:42px}
+            </style>
+
+            <div class="gov-tabs">
+                <button class="primary" data-gov-tab="state" onclick="govShowTab('state')">👥 Stan rządu</button>
+                <button data-gov-tab="signed" onclick="govShowTab('signed')">📜 Ustawy podpisane</button>
+                <button data-gov-tab="proposals" onclick="govShowTab('proposals')">📝 Propozycje ustaw</button>
+                <button data-gov-tab="votes" onclick="govShowTab('votes')">🗳️ Głosowania i terminarz</button>
+                <button data-gov-tab="archive" onclick="govShowTab('archive')">🗄️ Archiwum odrzuconych</button>
+            </div>
+
+            <!-- 1. STAN RZĄDU -->
+            <section id="govSection-state" data-gov-section>
+                <div class="card">
+                    <h2>👥 Skład rządu</h2>
+                    <p class="muted">Stanowiska i nicki osób pełniących funkcje publiczne.</p>
+                    <div id="govMembersList"><p class="muted">Ładowanie...</p></div>
+                </div>
+                <div class="card">
+                    <h2>🏛️ Posłowie i marszałek</h2>
+                    <div id="govRolesList"><p class="muted">Ładowanie...</p></div>
+                </div>
+                <div id="govStateAdminTools" class="card hidden">
+                    <h2>⚙️ Zarządzanie składem i rangami</h2>
+                    <h3>Dodaj stanowisko rządowe</h3>
+                    <div class="form-grid">
+                        <div class="field"><label>Gracz</label><select id="govMemberPlayer"><option value="">— wybierz gracza —</option></select></div>
+                        <div class="field"><label>Stanowisko (np. Premier, Minister finansów)</label><input id="govMemberPosition" placeholder="Nazwa stanowiska"></div>
+                    </div>
+                    <button class="primary" onclick="addGovMember()">➕ Dodaj do składu</button>
+                    <hr style="border-color:#213650;margin:20px 0">
+                    <h3>Nadaj rangę parlamentarną</h3>
+                    <div class="form-grid">
+                        <div class="field"><label>Gracz</label><select id="govRolePlayer"><option value="">— wybierz gracza —</option></select></div>
+                        <div class="field"><label>Ranga</label><select id="govRoleType"><option value="posel">Poseł</option><option value="marszalek_sejmu">Marszałek Sejmu</option></select></div>
+                    </div>
+                    <button class="primary" onclick="addGovRole()">✅ Nadaj rangę</button>
+                    <p class="muted small">Rangi parlamentarne są niezależne od rangi redaktora.</p>
+                </div>
+            </section>
+
+            <!-- 2. USTAWY PODPISANE -->
+            <section id="govSection-signed" data-gov-section class="hidden">
+                <div class="card">
+                    <div class="section-title">
+                        <div><h2>📜 Ustawy podpisane</h2><p class="muted">Obowiązujące ustawy, ich poprawki i ewentualne unieważnienia.</p></div>
+                        <button id="govAddSignedBtn" class="primary hidden" onclick="govStartBillEditor('signed_add')">➕ Dodaj ustawę</button>
+                    </div>
+                    <div id="govSignedList"></div>
+                </div>
+                <div id="govAmendmentEditor" class="card hidden">
+                    <h3>➕ Dodaj poprawkę do ustawy</h3>
+                    <div class="field"><label>Tytuł poprawki</label><input id="govAmendmentTitle"></div>
+                    <div class="field"><label>Data</label><input id="govAmendmentDate" type="date"></div>
+                    <div class="field"><label>Treść poprawki</label><div class="gov-toolbar"><button type="button" onclick="govStrikeSelection('govAmendmentContent')"><s>S</s> Przekreśl zaznaczenie</button></div><textarea id="govAmendmentContent" rows="5"></textarea></div>
+                    <div class="form-actions"><button class="primary" onclick="saveGovAmendment()">💾 Zapisz poprawkę</button><button onclick="govAmendmentBillId=null; $('govAmendmentEditor').classList.add('hidden')">Anuluj</button></div>
+                </div>
+            </section>
+
+            <!-- 3. PROPOZYCJE USTAW -->
+            <section id="govSection-proposals" data-gov-section class="hidden">
+                <div class="card">
+                    <div class="section-title"><div><h2>📝 Propozycje ustaw</h2><p class="muted">Posłowie mogą zgłaszać projekty ustaw. Marszałek kieruje je do głosowania.</p></div>
+                        <button id="govNewProposalBtn" class="primary hidden" onclick="govStartBillEditor('proposal')">➕ Zgłoś projekt</button>
+                    </div>
+                    <div id="govProposalsList"></div>
+                </div>
+            </section>
+
+            <!-- WSPÓLNY EDYTOR USTAWY -->
+            <div id="govBillEditor" class="card hidden">
+                <h2 id="govBillEditorTitle">Nowa ustawa</h2>
+                <div class="form-grid">
+                    <div class="field"><label>Numer ustawy (opcjonalnie)</label><input id="govBillNumber" placeholder="np. 02/2026"></div>
+                    <div class="field"><label>Tytuł</label><input id="govBillTitle" placeholder="Tytuł ustawy"></div>
+                </div>
+                <div class="field"><label>Krótki opis</label><textarea id="govBillSummary" rows="2"></textarea></div>
+                <div class="field"><label>Pełna treść ustawy</label><div class="gov-toolbar"><button type="button" onclick="govStrikeSelection('govBillContent')"><s>S</s> Przekreśl zaznaczenie</button></div><textarea id="govBillContent" rows="10" placeholder="Wpisz treść ustawy..."></textarea></div>
+                <div class="form-actions"><button class="primary" onclick="saveGovBill()">💾 Zapisz ustawę</button><button onclick="govCloseBillEditor()">Anuluj</button></div>
+            </div>
+
+            <!-- 4. GŁOSOWANIA I TERMINARZ -->
+            <section id="govSection-votes" data-gov-section class="hidden">
+                <div class="card">
+                    <h2>🗳️ Głosowania na żywo</h2>
+                    <p class="muted">Głosować mogą posłowie i marszałek. Głos można zmienić do chwili zamknięcia głosowania.</p>
+                    <div id="govLiveVotesList"></div>
+                </div>
+                <div id="govVoteAdminTools" class="card hidden">
+                    <h2>📅 Dodaj termin do terminarza</h2>
+                    <div class="form-grid">
+                        <div class="field"><label>Rodzaj</label><select id="govEventType"><option>Posiedzenie Sejmu</option><option>Debata</option><option>Głosowanie</option><option>Konferencja</option><option>Inne</option></select></div>
+                        <div class="field"><label>Data</label><input id="govEventDate" type="date"></div>
+                        <div class="field"><label>Godzina</label><input id="govEventTime" type="time"></div>
+                        <div class="field"><label>Miejsce</label><input id="govEventLocation" placeholder="np. Sala sejmowa"></div>
+                    </div>
+                    <div class="field"><label>Nazwa wydarzenia</label><input id="govEventTitle"></div>
+                    <div class="field"><label>Opis</label><textarea id="govEventDescription" rows="3"></textarea></div>
+                    <div class="form-actions">
+                        <button id="govEventSaveButton" class="primary" onclick="saveGovEvent()">➕ Dodaj termin</button>
+                        <button id="govEventCancelButton" class="hidden" onclick="cancelGovEventEdit()">Anuluj edycję</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h2>🗓️ Terminarz</h2>
+                    <div id="govEventsList"></div>
+                </div>
+                <div class="card">
+                    <h3>Jak rozstrzygane jest głosowanie?</h3>
+                    <p class="muted">Ustawa przechodzi, gdy głosów „Za” jest więcej niż „Przeciw”. Wstrzymujące się są wykazywane osobno i nie zwiększają żadnej z tych dwóch pul. Przy remisie projekt trafia do archiwum odrzuconych.</p>
+                </div>
+            </section>
+
+            <!-- 5. ARCHIWUM ODRZUCONYCH -->
+            <section id="govSection-archive" data-gov-section class="hidden">
+                <div class="card">
+                    <h2>🗄️ Archiwum odrzuconych ustaw</h2>
+                    <p class="muted">Marszałek Sejmu lub administrator może przywrócić projekt i od razu otworzyć nowe głosowanie.</p>
+                    <div id="govRejectedList"></div>
+                </div>
+            </section>
+        </div>
+
     </div>
 
 </div>
@@ -1729,6 +1878,11 @@ async function showApp() {
     await loadServerSettings();
     renderHomeProfile();
 
+    if (typeof govLoadMyRoles === "function") {
+        await govLoadMyRoles();
+        if (typeof govUpdateProfileRole === "function") govUpdateProfileRole();
+    }
+
     goHome();
 }
 
@@ -1756,6 +1910,7 @@ const pages = [
     "mySalariesPage",
     "myPropertiesPage",
     "myInsurancesPage",
+    "governmentPage",
     "courtPage",
     "taxRulesPage",
     "adminPage"
@@ -1770,6 +1925,7 @@ function hideAllPages() {
 
 function goHome() {
 
+    if (typeof govStopRealtime === "function") govStopRealtime();
     hideAllPages();
 
     $("homePage").classList.remove("hidden");
@@ -4503,6 +4659,7 @@ init();
 <script src="js/parafia.js?v=3"></script>
 <script src="js/tvw.js?v=2"></script>
 <script src="js/ubezpieczenia.js?v=2"></script>
+<script src="js/rzad.js?v=1"></script>
 
 </body>
 </html>
