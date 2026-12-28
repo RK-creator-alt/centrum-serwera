@@ -269,8 +269,8 @@ async function saveGovBill() {
         content
     };
     let result;
-    if (govBillEditingId) {
-        result = await supabaseClient.from("government_bills").update(data).eq("id", govBillEditingId);
+    if (govEditingBillId) {
+        result = await supabaseClient.from("government_bills").update(data).eq("id", govEditingBillId);
     } else {
         const status = govBillEditorMode === "signed_add" ? "signed" : "proposal";
         result = await supabaseClient.from("government_bills").insert({
