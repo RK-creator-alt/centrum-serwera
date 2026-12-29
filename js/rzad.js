@@ -298,17 +298,23 @@ async function loadGovProposals() {
     const createBtn = $("govNewProposalBtn");
     if (createBtn) createBtn.classList.toggle("hidden", !govCanPropose());
     box.innerHTML = govBillsCache.length ? govBillsCache.map(b => `
-        <article class="card" style="margin:12px 0;">
-            <div class="muted">${govEsc(b.bill_number || "Projekt ustawy")} · ${govEsc(b.proposer_name || "Poseł")}</div>
-            <h3>${govEsc(b.title)}</h3>
-            ${b.summary ? `<p>${govEsc(b.summary)}</p>` : ""}
-            <div class="gov-document-text">${govFormat(b.content)}</div>
-            <div class="muted small">Zgłoszono: ${b.created_at ? new Date(b.created_at).toLocaleString("pl-PL") : "—"}</div>
-            <div class="form-actions">
-                ${(b.proposer_id === currentUser.id || isAdmin()) ? `<button onclick="govStartBillEditor('proposal',${Number(b.id)})">✏️ Edytuj</button>` : ""}
-                ${govCanManageVotes() ? `<button class="primary" onclick="startGovVote(${Number(b.id)})">🗳️ Otwórz głosowanie</button>` : ""}
+        <details class="gov-bill-card">
+            <summary class="gov-bill-summary">
+                <span class="gov-bill-heading">
+                    <strong>${govEsc(b.title)}</strong>
+                    <span class="muted small">${govEsc(b.bill_number || "Projekt ustawy")} · ${govEsc(b.proposer_name || "Poseł")} · Zgłoszono: ${b.created_at ? new Date(b.created_at).toLocaleDateString("pl-PL") : "—"}</span>
+                </span>
+                <span class="gov-bill-toggle" aria-hidden="true">⌄</span>
+            </summary>
+            <div class="gov-bill-body">
+                ${b.summary ? `<p class="gov-bill-lead">${govEsc(b.summary)}</p>` : ""}
+                <div class="gov-document-text">${govFormat(b.content)}</div>
+                <div class="form-actions">
+                    ${(b.proposer_id === currentUser.id || isAdmin()) ? `<button onclick="govStartBillEditor('proposal',${Number(b.id)})">✏️ Edytuj</button>` : ""}
+                    ${govCanManageVotes() ? `<button class="primary" onclick="startGovVote(${Number(b.id)})">🗳️ Otwórz głosowanie</button>` : ""}
+                </div>
             </div>
-        </article>`).join("") : `<div class="card"><p class="muted">Nie ma obecnie nowych projektów ustaw.</p></div>`;
+        </details>`).join("") : `<div class="card"><p class="muted">Nie ma obecnie nowych projektów ustaw.</p></div>`;
 }
 
 async function loadGovSignedBills() {
@@ -328,26 +334,33 @@ async function loadGovSignedBills() {
     box.innerHTML = govSignedCache.length ? govSignedCache.map(b => {
         const list = amendments.filter(a => String(a.bill_id) === String(b.id));
         const invalid = !!b.invalidated_at;
-        return `<article class="card" style="margin:12px 0;">
-            <div class="muted">${govEsc(b.bill_number || "Ustawa")} · Podpisano: ${b.signed_at ? new Date(b.signed_at).toLocaleDateString("pl-PL") : "—"}</div>
-            <div class="${invalid ? "gov-invalidated-text" : ""}">
-                <h3>${govEsc(b.title)}</h3>
-                ${b.summary ? `<p>${govEsc(b.summary)}</p>` : ""}
-                <div class="gov-document-text">${govFormat(b.content)}</div>
+        return `<details class="gov-bill-card">
+            <summary class="gov-bill-summary">
+                <span class="gov-bill-heading">
+                    <strong class="${invalid ? "gov-invalidated-text" : ""}">${govEsc(b.title)}</strong>
+                    <span class="muted small">${govEsc(b.bill_number || "Ustawa")} · Podpisano: ${b.signed_at ? new Date(b.signed_at).toLocaleDateString("pl-PL") : "—"}${invalid ? " · Unieważniona" : ""}</span>
+                </span>
+                <span class="gov-bill-toggle" aria-hidden="true">⌄</span>
+            </summary>
+            <div class="gov-bill-body">
+                <div class="${invalid ? "gov-invalidated-text" : ""}">
+                    ${b.summary ? `<p class="gov-bill-lead">${govEsc(b.summary)}</p>` : ""}
+                    <div class="gov-document-text">${govFormat(b.content)}</div>
+                </div>
+                ${invalid ? `<p class="gov-invalidated-note"><strong>Unieważniono:</strong> ${govEsc(b.invalidated_at)}${b.invalidation_reason ? ` · ${govEsc(b.invalidation_reason)}` : ""}</p>` : ""}
+                ${list.length ? `<details class="gov-amendments"><summary>📑 Poprawki (${list.length})</summary>${list.map(a => `<div class="gov-amendment-item"><strong>${govEsc(a.title)}</strong><div class="muted small">${govEsc(a.amendment_date || "")}</div><div class="gov-document-text">${govFormat(a.content)}</div></div>`).join("")}</details>` : `<p class="muted small">Brak wpisanych poprawek.</p>`}
+                ${isAdmin() ? `<div class="form-actions">
+                    <button onclick="govStartBillEditor('signed_edit',${Number(b.id)})">✏️ Edytuj ustawę</button>
+                    <button onclick="openGovAmendmentForm(${Number(b.id)})">➕ Dodaj poprawkę</button>
+                    ${!invalid ? `<button class="danger" onclick="toggleGovInvalidateForm(${Number(b.id)})">⛔ Unieważnij</button>` : ""}
+                </div>
+                <div id="govInvalidateForm-${Number(b.id)}" class="hidden" style="margin-top:12px">
+                    <label>Data unieważnienia</label><input id="govInvalidateDate-${Number(b.id)}" type="date" value="${govToday()}">
+                    <label>Powód / podstawa (opcjonalnie)</label><textarea id="govInvalidateReason-${Number(b.id)}"></textarea>
+                    <button class="danger" onclick="invalidateGovBill(${Number(b.id)})">Zatwierdź unieważnienie</button>
+                </div>` : ""}
             </div>
-            ${invalid ? `<p class="gov-invalidated-note"><strong>Unieważniono:</strong> ${govEsc(b.invalidated_at)}${b.invalidation_reason ? ` · ${govEsc(b.invalidation_reason)}` : ""}</p>` : ""}
-            ${list.length ? `<details style="margin-top:12px"><summary>📑 Poprawki (${list.length})</summary>${list.map(a => `<div class="card" style="margin:8px 0;padding:12px"><strong>${govEsc(a.title)}</strong><div class="muted small">${govEsc(a.amendment_date || "")}</div><div class="gov-document-text">${govFormat(a.content)}</div></div>`).join("")}</details>` : `<p class="muted small">Brak wpisanych poprawek.</p>`}
-            ${isAdmin() ? `<div class="form-actions">
-                <button onclick="govStartBillEditor('signed_edit',${Number(b.id)})">✏️ Edytuj ustawę</button>
-                <button onclick="openGovAmendmentForm(${Number(b.id)})">➕ Dodaj poprawkę</button>
-                ${!invalid ? `<button class="danger" onclick="toggleGovInvalidateForm(${Number(b.id)})">⛔ Unieważnij</button>` : ""}
-            </div>
-            <div id="govInvalidateForm-${Number(b.id)}" class="hidden" style="margin-top:12px">
-                <label>Data unieważnienia</label><input id="govInvalidateDate-${Number(b.id)}" type="date" value="${govToday()}">
-                <label>Powód / podstawa (opcjonalnie)</label><textarea id="govInvalidateReason-${Number(b.id)}"></textarea>
-                <button class="danger" onclick="invalidateGovBill(${Number(b.id)})">Zatwierdź unieważnienie</button>
-            </div>` : ""}
-        </article>`;
+        </details>`;
     }).join("") : `<div class="card"><p class="muted">Brak podpisanych ustaw. Administrator może dodać pierwszą ustawę.</p></div>`;
 }
 
@@ -588,13 +601,20 @@ async function loadGovRejectedBills() {
     box.innerHTML = `<p class="muted">Ładowanie archiwum...</p>`;
     const { data, error } = await supabaseClient.from("government_bills").select("*").eq("status", "rejected").order("updated_at", { ascending: false });
     if (error) { box.innerHTML = `<p class="muted">${govEsc(error.message)}</p>`; return; }
-    box.innerHTML = (data || []).length ? data.map(b => `<article class="card" style="margin:12px 0">
-        <div class="muted">${govEsc(b.bill_number || "Odrzucony projekt")} · ${govEsc(b.proposer_name || "")}</div>
-        <h3>${govEsc(b.title)}</h3>
-        ${b.summary ? `<p>${govEsc(b.summary)}</p>` : ""}
-        <div class="gov-document-text">${govFormat(b.content)}</div>
-        ${govCanManageVotes() ? `<button class="primary" onclick="restoreRejectedBillToVoting(${Number(b.id)})">↩️ Przywróć do głosowania</button>` : ""}
-    </article>`).join("") : `<div class="card"><p class="muted">Archiwum odrzuconych ustaw jest puste.</p></div>`;
+    box.innerHTML = (data || []).length ? data.map(b => `<details class="gov-bill-card">
+        <summary class="gov-bill-summary">
+            <span class="gov-bill-heading">
+                <strong>${govEsc(b.title)}</strong>
+                <span class="muted small">${govEsc(b.bill_number || "Odrzucony projekt")} · ${govEsc(b.proposer_name || "")}${b.updated_at ? " · " + new Date(b.updated_at).toLocaleDateString("pl-PL") : ""}</span>
+            </span>
+            <span class="gov-bill-toggle" aria-hidden="true">⌄</span>
+        </summary>
+        <div class="gov-bill-body">
+            ${b.summary ? `<p class="gov-bill-lead">${govEsc(b.summary)}</p>` : ""}
+            <div class="gov-document-text">${govFormat(b.content)}</div>
+            ${govCanManageVotes() ? `<button class="primary" onclick="restoreRejectedBillToVoting(${Number(b.id)})">↩️ Przywróć do głosowania</button>` : ""}
+        </div>
+    </details>`).join("") : `<div class="card"><p class="muted">Archiwum odrzuconych ustaw jest puste.</p></div>`;
 }
 
 // Register the page in the existing navigation list without replacing it.
