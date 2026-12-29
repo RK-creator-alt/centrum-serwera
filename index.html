@@ -1268,6 +1268,22 @@
                 .gov-vote-counts{display:flex;gap:14px;flex-wrap:wrap;padding:10px 0}
                 .gov-toolbar{display:flex;gap:8px;margin:6px 0}
                 .gov-toolbar button{min-width:42px}
+                .gov-bill-card{display:block;margin:12px 0;border:1px solid var(--border,rgba(148,163,184,.25));border-radius:14px;background:var(--card,rgba(255,255,255,.025));overflow:hidden;box-shadow:0 5px 18px rgba(0,0,0,.08)}
+                .gov-bill-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;cursor:pointer;list-style:none}
+                .gov-bill-summary::-webkit-details-marker{display:none}
+                .gov-bill-summary::marker{content:""}
+                .gov-bill-summary:hover{background:rgba(148,163,184,.07)}
+                .gov-bill-heading{display:flex;flex-direction:column;gap:6px;min-width:0}
+                .gov-bill-heading strong{font-size:1.04rem;overflow-wrap:anywhere}
+                .gov-bill-heading .small{line-height:1.45}
+                .gov-bill-toggle{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:rgba(148,163,184,.12);font-size:1.2rem;transition:transform .2s ease}
+                .gov-bill-card[open] .gov-bill-toggle{transform:rotate(180deg)}
+                .gov-bill-body{padding:0 18px 18px;border-top:1px solid var(--border,rgba(148,163,184,.18))}
+                .gov-bill-lead{margin:14px 0;padding:11px 13px;border-left:3px solid var(--accent,#64748b);background:rgba(148,163,184,.07);border-radius:0 8px 8px 0}
+                .gov-amendments{margin-top:14px;padding:10px 12px;border:1px solid var(--border,rgba(148,163,184,.2));border-radius:10px}
+                .gov-amendments>summary{cursor:pointer;font-weight:600}
+                .gov-amendment-item{margin-top:10px;padding:12px;border-radius:9px;background:rgba(148,163,184,.07)}
+                @media(max-width:600px){.gov-bill-summary{padding:14px}.gov-bill-body{padding:0 14px 14px}}
             </style>
 
             <div class="gov-tabs">
